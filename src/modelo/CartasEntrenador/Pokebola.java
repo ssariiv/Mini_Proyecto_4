@@ -1,4 +1,5 @@
 package modelo.CartasEntrenador;
+import java.util.Iterator;
 import modelo.Carta;
 import modelo.TipoCarta;
 import modelo.pokemones.Pokemon;
@@ -20,10 +21,12 @@ public class Pokebola extends CartaEntrenador {
             mensaje = "No se puede robar más cartas, la mano está llena.";
             return false;
         }
-        for (int i = 0; i < jugador.getMazo().size(); i++) {
-            Carta c = jugador.getMazo().get(i);
+        
+        Iterator<Carta> recorrido = jugador.getMazo().iterator();
+        while (recorrido.hasNext()) {
+            Carta c = recorrido.next();
             if (c.getTipoCarta() == TipoCarta.POKEMON && !((Pokemon) c).isEX() && !(c instanceof PokemonEvo)) {
-                jugador.getMazo().remove(i);
+                recorrido.remove();
                 jugador.getMano().add(c);
                 this.isActivated = true;
                 mensaje = "Se ha robado un Pokémon del mazo.";

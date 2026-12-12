@@ -1,5 +1,7 @@
 package modelo;
 import java.util.ArrayList;
+import java.util.ArrayDeque;
+import java.util.Deque;
 import modelo.pokemones.Pokemon;
 
 
@@ -7,14 +9,14 @@ public class Jugador {
 
     private String nombre;
     private int puntos;
-    private ArrayList<Carta> mazo = new ArrayList<>();
+    private Deque<Carta> mazo = new ArrayDeque<>();
     private ArrayList<Carta> mano = new ArrayList<>();
     private Pokemon pokemonActivo;
     private TipoElementos tipoEnergia;
 
     private int energy;
     private Pokemon Banco[] = new Pokemon[2];
-    public Jugador(String nombre, int puntos, ArrayList<Carta> mazo, ArrayList<Carta> mano, int energy) {
+    public Jugador(String nombre, int puntos, Deque<Carta> mazo, ArrayList<Carta> mano, int energy) {
         this.nombre = nombre;
         this.puntos = puntos;
         this.mazo = mazo;
@@ -64,11 +66,11 @@ public class Jugador {
     public void setPuntos(int puntos) {
         this.puntos = puntos;
     }
-    public ArrayList<Carta> getMazo() {
-        return mazo;
+    public Deque<Carta> getMazo() {
+    return mazo;
     }
-    public void setMazo(ArrayList<Carta> mazo) {
-        this.mazo = mazo;
+    public void setMazo(Deque<Carta> mazo) {
+    this.mazo = mazo;
     }
     public ArrayList<Carta> getMano() {
         return mano;

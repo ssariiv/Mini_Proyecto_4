@@ -19,7 +19,7 @@ public boolean ActivarCarta(Jugador jugador, Pokemon objetivo) {
     this.isActivated = true;
     jugador.getMano().clear();
     for (int i = 0; i < 2 && !jugador.getMazo().isEmpty(); i++) {
-        Carta robada = jugador.getMazo().remove(0);
+        Carta robada = jugador.getMazo().pop();
         jugador.getMano().add(robada);
     }
     mensaje = "Has robado 2 cartas del mazo.";
