@@ -1,5 +1,5 @@
 package modelo;
-
+import modelo.excepciones.MazoInvalidoException;
 import java.util.ArrayList;
 import java.util.function.Supplier;
 import modelo.CartasEntrenador.*;
@@ -77,13 +77,16 @@ public static String describirTodos() {
     }
     return texto;
 }
-public static ArrayList<Carta> obtenerMazo(String nombre) {
-    switch (nombre) {
-        case "Mazo Agua":  return mazoAgua();
-        case "Mazo Fuego": return mazoFuego();
-        case "Mazo Rayo":  return mazoRayo();
-        default: throw new IllegalArgumentException("Mazo desconocido: " + nombre);
-    }
+public static boolean esPredefinido(String nombre) {
+    return "Mazo Agua".equals(nombre) || "Mazo Fuego".equals(nombre) || "Mazo Rayo".equals(nombre);
 }
 
+public static DefinicionMazo obtenerDefinicion(String nombre) throws MazoInvalidoException {
+    switch (nombre) {
+        case "Mazo Agua":  return new DefinicionMazo(nombre, TipoElementos.AGUA, mazoAgua());
+        case "Mazo Fuego": return new DefinicionMazo(nombre, TipoElementos.FUEGO, mazoFuego());
+        case "Mazo Rayo":  return new DefinicionMazo(nombre, TipoElementos.ELECTRICO, mazoRayo());
+        default: throw new MazoInvalidoException("Mazo desconocido: " + nombre);
+    }
+}
 }
