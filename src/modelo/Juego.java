@@ -370,11 +370,11 @@ public class Juego {
         }
     }
 
-    public boolean rivalDebeReemplazarActivo() throws AccionNoPermitidaException {
+    public boolean rivalDebeReemplazarActivo() {
         return !terminada && jugadorRival.getPokemonActivo() == null && hayBanco(jugadorRival);
     }
 
-    public Resultado reemplazarActivoRival(int posicionBanco) {
+public Resultado reemplazarActivoRival(int posicionBanco) throws AccionNoPermitidaException { 
         if (!rivalDebeReemplazarActivo()) {
             throw new AccionNoPermitidaException("El rival no necesita reemplazar a su Pokémon Activo.");
         }
