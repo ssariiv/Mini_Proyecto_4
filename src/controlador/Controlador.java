@@ -54,7 +54,7 @@ public class Controlador {
         }
         vista.comenzarPartida(juego);
         return true;
-       }
+       }    
 
     public void procesarAccion(Accion accion) {
         try {

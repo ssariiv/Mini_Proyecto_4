@@ -1,11 +1,13 @@
 package modelo;
 
+import java.util.EnumMap;
+import java.util.Map;
+
 public class Ataque {
     private String nombre;
     private int costo;
     private int danio;
-    private TipoElementos tipoBono;
-    private int bono;
+    private final Map<TipoElementos, Integer> bonos = new EnumMap<>(TipoElementos.class);
 
     public Ataque(String nombre, int costo, int danio) {
         this.nombre = nombre;
@@ -15,8 +17,7 @@ public class Ataque {
 
     public Ataque(String nombre, int costo, int danio, TipoElementos tipoBono, int bono) {
         this(nombre, costo, danio);
-        this.tipoBono = tipoBono;
-        this.bono = bono;
+        bonos.put(tipoBono, bono);
     }
 
     public String getNombre() {
@@ -31,11 +32,7 @@ public class Ataque {
         return danio;
     }
 
-    public TipoElementos getTipoBono() {
-        return tipoBono;
-    }
-
-    public int getBono() {
-        return bono;
+    public int bonoContra(TipoElementos tipo) {
+        return bonos.getOrDefault(tipo, 0);
     }
 }
