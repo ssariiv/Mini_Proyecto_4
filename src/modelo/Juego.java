@@ -4,6 +4,7 @@ import java.util.ArrayDeque;
 import java.util.HashMap;
 import java.util.Map;
 import modelo.excepciones.AccionNoPermitidaException;
+import modelo.excepciones.EntradaInvalidaException;
 import modelo.excepciones.MazoInvalidoException;
 import java.util.ArrayList;
 import java.util.List;
@@ -388,6 +389,11 @@ public Resultado reemplazarActivoRival(int posicionBanco) throws AccionNoPermiti
         return Resultado.ok(nuevoActivo.getNombreCarta() + " pasa a ser el Activo de " + jugadorRival.getNombre() + ".");
     }
 
+        public static void validarNombre(String nombre) throws EntradaInvalidaException {
+        if (nombre == null || nombre.isBlank()) {
+            throw new EntradaInvalidaException("El nombre del entrenador no puede estar vacío.");
+        }
+    }
     public Resultado pasarTurno() throws AccionNoPermitidaException {
         if (terminada) {
             throw new AccionNoPermitidaException("La partida ya terminó.");
