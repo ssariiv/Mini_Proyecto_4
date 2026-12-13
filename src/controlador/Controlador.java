@@ -1,5 +1,5 @@
 package controlador;
-
+import modelo.excepciones.EntradaInvalidaException; 
 import java.util.ArrayList;
 import java.util.List;
 import modelo.Ataque;
@@ -10,6 +10,7 @@ import modelo.Juego;
 import modelo.Jugador;
 import modelo.Resultado;
 import modelo.excepciones.AccionNoPermitidaException;
+import modelo.excepciones.EntradaInvalidaException;
 import modelo.excepciones.MazoInvalidoException;
 import modelo.pokemones.Pokemon;
 import vista.VistaJuego;
@@ -38,38 +39,22 @@ public class Controlador {
         return CreadorMazosPDefecto.describirTodos();
     }
 
-    public boolean iniciarPartida(String nombre1, String mazo1, String nombre2, String mazo2) {
-        if (nombreVacio(nombre1) || nombreVacio(nombre2)) {
-            vista.mostrarError("Los dos entrenadores necesitan un nombre.");
-            return false;
-        }
+       public boolean iniciarPartida(String nombre1, String mazo1, String nombre2, String mazo2) {
         try {
+            Juego.validarNombre(nombre1);
+            Juego.validarNombre(nombre2);
             DefinicionMazo definicion1 = CreadorMazosPDefecto.obtenerDefinicion(mazo1);
             DefinicionMazo definicion2 = CreadorMazosPDefecto.obtenerDefinicion(mazo2);
             Juego.validarMazo(definicion1.cartas());
             Juego.validarMazo(definicion2.cartas());
-
             juego = new Juego(Juego.crearJugador(definicion1, nombre1), Juego.crearJugador(definicion2, nombre2));
-        } catch (MazoInvalidoException e) {
+        } catch (EntradaInvalidaException | MazoInvalidoException e) {
             vista.mostrarError(e.getMessage());
             return false;
         }
         vista.comenzarPartida(juego);
         return true;
-    }
-
-    private boolean nombreVacio(String nombre) {
-        if (nombre == null) {
-            return true;
-        }
-        for (int i = 0; i < nombre.length(); i++) {
-            if (nombre.charAt(i) != ' ') {
-                return false;
-
-            }
-        }
-        return true;
-    }
+       }
 
     public void procesarAccion(Accion accion) {
         try {
@@ -216,11 +201,6 @@ public class Controlador {
     }
 
     private void notificar(Resultado r) {
-        if (!r.isExito()) {
-            vista.mostrarError(r.getMensaje());
-
-            return;
-        }
         vista.mostrarMensaje(r.getMensaje());
         vista.mostrarEstado(juego);
         if (juego.isTerminada()) {
