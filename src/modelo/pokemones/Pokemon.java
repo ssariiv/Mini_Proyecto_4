@@ -99,14 +99,10 @@ public abstract class Pokemon extends Carta{
     }
 
 
-    public void atacar(int indice, Pokemon objetivo) {
+       public void atacar(int indice, Pokemon objetivo) {
         Ataque ataque = ataques.get(indice);
         if (this.getEnergiaAcumulada() >= ataque.getCosto()) {
-            int danio = ataque.getDanio();
-            
-            if (objetivo.getTipoP() == ataque.getTipoBono()) {
-                danio = danio + ataque.getBono();
-            }
+            int danio = ataque.getDanio() + ataque.bonoContra(objetivo.getTipoP());
             objetivo.setDanioAcumulado(danio);
             objetivo.setPs(objetivo.getPs() - danio);
         } 

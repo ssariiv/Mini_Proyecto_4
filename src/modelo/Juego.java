@@ -7,6 +7,7 @@ import modelo.excepciones.AccionNoPermitidaException;
 import modelo.excepciones.EntradaInvalidaException;
 import modelo.excepciones.MazoInvalidoException;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Random;
 import modelo.CartasEntrenador.CartaEntrenador;
@@ -524,6 +525,7 @@ public Resultado reemplazarActivoRival(int posicionBanco) throws AccionNoPermiti
     public static Jugador crearJugador(DefinicionMazo definicion, String nombre) {
         ArrayList<Carta> cartas = definicion.cartas();
         ArrayList<Carta> mano = CrearManoInicial(cartas);
+        Collections.shuffle(cartas);
         // Lo que queda del mazo después de repartir la mano se guarda como pila (Deque).
         Jugador jugador = new Jugador(nombre, 0, new ArrayDeque<>(cartas), mano, 0);
         jugador.setTipoEnergia(definicion.tipoEnergia());
