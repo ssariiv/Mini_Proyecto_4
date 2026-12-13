@@ -27,16 +27,40 @@ public class VistaConsola implements VistaJuego {
         List<String> mazos = controlador.getMazosDisponibles();
 
         while (true) {
-            System.out.print("Nombre Jugador 1: ");
-            String n1 = sc.nextLine();
+            String n1 = leerNombre("Nombre Jugador 1: ");
+            if (n1 == null) {
+                return;
+            }
             String m1 = elegirMazo(n1, mazos);
+            if (m1 == null) {
+                return;
+            }
 
-            System.out.print("Nombre Jugador 2: ");
-            String n2 = sc.nextLine();
+            String n2 = leerNombre("Nombre Jugador 2: ");
+            if (n2 == null) {
+                return;
+            }
             String m2 = elegirMazo(n2, mazos);
+            if (m2 == null) {
+                return;
+            }
 
             if (controlador.iniciarPartida(n1, m1, n2, m2)) {
                 break;
+            }
+        }
+    }
+
+    private String leerNombre(String prompt) {
+        while (true) {
+            System.out.print(prompt);
+            if (!sc.hasNextLine()) {
+                ejecutando = false;
+                return null;
+            }
+            String nombre = sc.nextLine();
+            if (controlador.validarNombre(nombre)) {
+                return nombre.trim();
             }
         }
     }
@@ -47,7 +71,7 @@ public class VistaConsola implements VistaJuego {
             System.out.println("  " + (i + 1) + ". " + mazos.get(i));
         }
         int op = leerEntero("Elige mazo (1-" + mazos.size() + "): ", 1, mazos.size());
-        return mazos.get(op - 1);
+        return op < 0 ? null : mazos.get(op - 1);
     }
 
     @Override
@@ -64,6 +88,10 @@ public class VistaConsola implements VistaJuego {
                 System.out.println((i + 1) + ". " + opciones[i]);
             }
             int op = leerEntero("Selecciona una acción: ", 1, opciones.length);
+            if (op < 0) {
+                ejecutando = false;
+                break;
+            }
             controlador.procesarAccion(opciones[op - 1]);
         }
     }
@@ -113,7 +141,11 @@ public class VistaConsola implements VistaJuego {
     @Override
     public void mostrarCambioTurno(Jugador siguiente) {
         System.out.println("\n>>> Cambio de turno: ahora juega " + siguiente.getNombre() + ". Presiona ENTER...");
-        sc.nextLine();
+        if (sc.hasNextLine()) {
+            sc.nextLine();
+        } else {
+            ejecutando = false;
+        }
     }
 
     @Override
@@ -127,6 +159,7 @@ public class VistaConsola implements VistaJuego {
     public Carta elegirCartaDeMano(Jugador jugador) {
         List<Carta> mano = jugador.getMano();
         if (mano.isEmpty()) {
+            System.out.println("Tu mano está vacía.");
             return null;
         }
         System.out.println("Elige una carta de tu mano (0 para cancelar):");
@@ -134,33 +167,42 @@ public class VistaConsola implements VistaJuego {
             System.out.println("  " + (i + 1) + ". " + mano.get(i).getNombreCarta());
         }
         int op = leerEntero("Opción: ", 0, mano.size());
-        return op == 0 ? null : mano.get(op - 1);
+        return op <= 0 ? null : mano.get(op - 1);
     }
 
     @Override
     public Pokemon elegirPokemon(Jugador dueno, String mensaje, List<Pokemon> candidatos) {
+        if (candidatos == null || candidatos.isEmpty()) {
+            return null;
+        }
         System.out.println(mensaje + " (0 para cancelar):");
         for (int i = 0; i < candidatos.size(); i++) {
             System.out.println("  " + (i + 1) + ". " + resumenPokemon(candidatos.get(i)));
         }
         int op = leerEntero("Opción: ", 0, candidatos.size());
-        return op == 0 ? null : candidatos.get(op - 1);
+        return op <= 0 ? null : candidatos.get(op - 1);
     }
 
     @Override
     public int elegirAtaque(Pokemon atacante, List<Ataque> ataques) {
+        if (ataques == null || ataques.isEmpty()) {
+            return -1;
+        }
         System.out.println("Elige ataque para " + atacante.getNombreCarta() + " (0 para cancelar):");
         for (int i = 0; i < ataques.size(); i++) {
             System.out.println("  " + (i + 1) + ". " + ataques.get(i).getNombre()
             + " (Costo: " + ataques.get(i).getCosto() + ", Daño: " + ataques.get(i).getDanio() + ")");        }
         int op = leerEntero("Opción: ", 0, ataques.size());
-        return op - 1;
+        return op <= 0 ? -1 : op - 1;
     }
 
 private int leerEntero(String prompt, int min, int max) {
         while (true) {
             System.out.print(prompt);
-            String entrada = sc.nextLine();
+            if (!sc.hasNextLine()) {
+                return -1;
+            }
+            String entrada = sc.nextLine().trim();
             if (esNumeroValido(entrada)) {
                 int val = Integer.parseInt(entrada);
                 if (val >= min && val <= max) {

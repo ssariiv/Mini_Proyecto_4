@@ -1,5 +1,5 @@
 package controlador;
-import modelo.excepciones.EntradaInvalidaException; 
+
 import java.util.ArrayList;
 import java.util.List;
 import modelo.Ataque;
@@ -39,22 +39,34 @@ public class Controlador {
         return CreadorMazosPDefecto.describirTodos();
     }
 
-       public boolean iniciarPartida(String nombre1, String mazo1, String nombre2, String mazo2) {
+    public boolean validarNombre(String nombre) {
+        try {
+            Juego.validarNombre(nombre);
+            return true;
+        } catch (EntradaInvalidaException e) {
+            vista.mostrarError(e.getMessage());
+            return false;
+        }
+    }
+
+    public boolean iniciarPartida(String nombre1, String mazo1, String nombre2, String mazo2) {
         try {
             Juego.validarNombre(nombre1);
             Juego.validarNombre(nombre2);
+            String n1 = nombre1.trim();
+            String n2 = nombre2.trim();
             DefinicionMazo definicion1 = CreadorMazosPDefecto.obtenerDefinicion(mazo1);
             DefinicionMazo definicion2 = CreadorMazosPDefecto.obtenerDefinicion(mazo2);
             Juego.validarMazo(definicion1.cartas());
             Juego.validarMazo(definicion2.cartas());
-            juego = new Juego(Juego.crearJugador(definicion1, nombre1), Juego.crearJugador(definicion2, nombre2));
+            juego = new Juego(Juego.crearJugador(definicion1, n1), Juego.crearJugador(definicion2, n2));
         } catch (EntradaInvalidaException | MazoInvalidoException e) {
             vista.mostrarError(e.getMessage());
             return false;
         }
         vista.comenzarPartida(juego);
         return true;
-       }    
+    }
 
     public void procesarAccion(Accion accion) {
         try {
@@ -101,6 +113,9 @@ public class Controlador {
 
     private Resultado ejecutarPonerEnBanco() throws AccionNoPermitidaException {
         Carta carta = vista.elegirCartaDeMano(juego.getJugadorActual());
+        if (carta == null && !vista.requiereSeleccionPrevia()) {
+            return null;
+        }
 
         return juego.ponerEnBanco(carta);
     }
@@ -124,6 +139,9 @@ public class Controlador {
 
     private Resultado ejecutarEvolucionar() throws AccionNoPermitidaException {
         Carta carta = vista.elegirCartaDeMano(juego.getJugadorActual());
+        if (carta == null && !vista.requiereSeleccionPrevia()) {
+            return null;
+        }
         juego.verificarEvolucion(carta);
         List<Pokemon> objetivos = juego.objetivosDeEvolucion(carta);
         Pokemon base = objetivos.get(0);
@@ -143,6 +161,9 @@ public class Controlador {
 
     private Resultado ejecutarJugarEntrenador() throws AccionNoPermitidaException {
         Carta carta = vista.elegirCartaDeMano(juego.getJugadorActual());
+        if (carta == null && !vista.requiereSeleccionPrevia()) {
+            return null;
+        }
         juego.verificarEntrenador(carta);
         Pokemon objetivo = null;
         if (juego.requiereObjetivo(carta)) {
@@ -176,6 +197,9 @@ public class Controlador {
     private void reemplazarActivoRival() throws AccionNoPermitidaException {
         Jugador rival = juego.getJugadorRival();
         List<Pokemon> banco = pokemonDelBanco(rival);
+        if (banco.isEmpty()) {
+            return;
+        }
         Pokemon nuevoActivo = vista.elegirPokemon(
                 rival,
                 rival.getNombre() + ", elige tu nuevo Pokémon Activo del banco:",

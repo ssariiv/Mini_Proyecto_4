@@ -82,6 +82,9 @@ public static boolean esPredefinido(String nombre) {
 }
 
 public static DefinicionMazo obtenerDefinicion(String nombre) throws MazoInvalidoException {
+    if (nombre == null) {
+        throw new MazoInvalidoException("Debes seleccionar un mazo.");
+    }
     switch (nombre) {
         case "Mazo Agua":  return new DefinicionMazo(nombre, TipoElementos.AGUA, mazoAgua());
         case "Mazo Fuego": return new DefinicionMazo(nombre, TipoElementos.FUEGO, mazoFuego());
