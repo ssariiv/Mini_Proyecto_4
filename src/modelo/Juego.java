@@ -90,9 +90,9 @@ public class Juego {
         }
         validarJugadorRestaurado(actual);
         validarJugadorRestaurado(rival);
-        if (turno > 1 && (actual.getPokemonActivo() == null || rival.getPokemonActivo() == null)) {
-            throw new ArchivoCorruptoException("Ambos jugadores deben tener un Pokémon activo después del turno 1.");
-        }
+        if ((turno > 1 && rival.getPokemonActivo() == null) || (turno > 2 && actual.getPokemonActivo() == null)) {
+    throw new ArchivoCorruptoException("Falta un Pokémon activo para el turno " + turno + ".");
+}
         Juego juego = new Juego(actual, rival, true);
         juego.turnoNumero = turno;
         juego.soporteUsadoEsteTurno = soporteUsado;
@@ -185,6 +185,11 @@ public class Juego {
             throw new AccionNoPermitidaException("La partida ya terminó.");
         }
     }
+    public void verificarGuardado() throws AccionNoPermitidaException {
+    if (terminada) {
+        throw new AccionNoPermitidaException("No se puede guardar una partida terminada.");
+    }
+}
 
     public void verificarAdjuntarEnergia() throws AccionNoPermitidaException {
         verificarPartidaActiva();
