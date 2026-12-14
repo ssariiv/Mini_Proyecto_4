@@ -1,0 +1,14 @@
+[mazo]
+version=1
+energia=AGUA
+[cartas]
+Magikarp=2
+Gyarados=2
+Squirtle=2
+Wartortle=2
+Blastoise=2
+Articuno ex=2
+Misty=2
+Poké Ball=2
+Poción=2
+Turbo Velocidad=2
