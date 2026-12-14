@@ -2,6 +2,7 @@ package modelo;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.TreeSet;
 import java.util.function.Supplier;
 import modelo.CartasEntrenador.InvestProfe;
 import modelo.CartasEntrenador.Misty;
@@ -70,5 +71,8 @@ public class CatalogoCartas {
             throw new CartaDesconocidaException("La carta \"" + nombre + "\" no existe en el catálogo.");
         }
         return fabrica.get();
+    }
+    public static TreeSet<String> nombresDisponibles() {
+        return new TreeSet<>(CATALOGO.keySet());
     }
 }

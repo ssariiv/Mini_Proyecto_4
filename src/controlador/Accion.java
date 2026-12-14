@@ -7,7 +7,8 @@ public enum Accion {
     EVOLUCIONAR,
     ENTRENADOR,
     ATACAR,
-    PASAR_TURNO
+    PASAR_TURNO,
+    GUARDAR_PARTIDA
 }
 
 
