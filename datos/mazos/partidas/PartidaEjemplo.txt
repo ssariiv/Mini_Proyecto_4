@@ -1,0 +1,25 @@
+[partida]
+version=1
+turno=4
+soporteUsado=false
+yaAtaco=false
+[jugadorActual]
+nombre=Ash
+puntos=1
+energia=1
+tipoEnergia=ELECTRICO
+activo=Pikachu|10|2|false|false
+banco1=Zapdos ex|0|1|false|false
+banco2=-
+mano=Raichu;Poción;Poké Ball;Mewtwo ex
+mazo=Jigglypuff;Wigglytuff;Turbo Velocidad;Investigación del Profesor;Pikachu;Jigglypuff;Wigglytuff;Mewtwo ex;Zapdos ex;Investigación del Profesor
+[jugadorRival]
+nombre=Misty
+puntos=0
+energia=0
+tipoEnergia=AGUA
+activo=Wartortle|20|1|false|false
+banco1=Articuno ex|0|0|false|false
+banco2=Magikarp|0|0|false|false
+mano=Blastoise;Misty;Poción;Squirtle
+mazo=Gyarados;Squirtle;Magikarp;Gyarados;Blastoise;Misty;Poké Ball;Turbo Velocidad;Poción;Turbo Velocidad
