@@ -1,28 +1,42 @@
 package controlador;
 
+import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.TreeSet;
 import modelo.Ataque;
 import modelo.Carta;
+import modelo.CatalogoCartas;
 import modelo.CreadorMazosPDefecto;
 import modelo.DefinicionMazo;
 import modelo.Juego;
 import modelo.Jugador;
 import modelo.Resultado;
+import modelo.TipoElementos;
 import modelo.excepciones.AccionNoPermitidaException;
+import modelo.excepciones.ArchivoCorruptoException;
+import modelo.excepciones.ArchivoNoEncontradoException;
+import modelo.excepciones.CartaDesconocidaException;
 import modelo.excepciones.EntradaInvalidaException;
 import modelo.excepciones.MazoInvalidoException;
+import modelo.excepciones.PersistenciaException;
+import modelo.persistencia.RepositorioMazos;
+import modelo.persistencia.RepositorioPartidas;
 import modelo.pokemones.Pokemon;
 import vista.VistaJuego;
-
 
 public class Controlador {
 
     private final VistaJuego vista;
+    private final RepositorioMazos repoMazos;
+    private final RepositorioPartidas repoPartidas;
     private Juego juego;
 
     public Controlador(VistaJuego vista) {
         this.vista = vista;
+        this.repoMazos = new RepositorioMazos(Paths.get("datos", "mazos"));
+        this.repoPartidas = new RepositorioPartidas(Paths.get("datos", "partidas"));
         vista.setControlador(this);
     }
 
@@ -31,12 +45,82 @@ public class Controlador {
     }
 
     public List<String> getMazosDisponibles() {
-        return List.of("Mazo Agua", "Mazo Fuego", "Mazo Rayo");
+        List<String> lista = new ArrayList<>(List.of("Mazo Agua", "Mazo Fuego", "Mazo Rayo"));
+        try {
+            TreeSet<String> guardados = repoMazos.listar();
+            for (String nombre : guardados) {
+                if (!CreadorMazosPDefecto.esPredefinido(nombre)) {
+                    lista.add(nombre);
+                }
+            }
+        } catch (PersistenciaException e) {
+            vista.mostrarError("No se pudieron listar los mazos guardados: " + e.getMessage());
+        }
+        return lista;
+    }
 
+    public List<String> getPartidasGuardadas() {
+        try {
+            return new ArrayList<>(repoPartidas.listar());
+        } catch (PersistenciaException e) {
+            vista.mostrarError("No se pudieron listar las partidas guardadas: " + e.getMessage());
+            return List.of();
+        }
+    }
+
+    public List<String> getCatalogoNombres() {
+        return new ArrayList<>(CatalogoCartas.nombresDisponibles());
     }
 
     public String describirMazos() {
-        return CreadorMazosPDefecto.describirTodos();
+        StringBuilder sb = new StringBuilder(CreadorMazosPDefecto.describirTodos());
+        try {
+            TreeSet<String> guardados = repoMazos.listar();
+            for (String nombre : guardados) {
+                if (!CreadorMazosPDefecto.esPredefinido(nombre)) {
+                    try {
+                        DefinicionMazo def = repoMazos.cargar(nombre);
+                        sb.append("\nMAZO PERSONALIZADO: ").append(nombre)
+                        .append(" (Energía: ").append(def.tipoEnergia()).append(")\n");
+                        for (Carta c : def.cartas()) {
+                            sb.append(c.getNombreCarta()).append('\n');
+                        }
+                    } catch (EntradaInvalidaException | PersistenciaException e) {
+                        sb.append("\nMAZO PERSONALIZADO: ").append(nombre)
+                        .append(" [Archivo con errores: ").append(e.getMessage()).append("]\n");
+                    }
+                }
+            }
+        } catch (PersistenciaException e) {
+            vista.mostrarError(e.getMessage());
+        }
+        return sb.toString();
+    }
+
+    public boolean guardarMazoPersonalizado(String nombreArchivo, TipoElementos energia, Map<String, Integer> seleccion) {
+        try {
+            if (nombreArchivo == null || CreadorMazosPDefecto.esPredefinido(nombreArchivo.trim())) {
+                throw new EntradaInvalidaException("El nombre del mazo no puede estar vacío ni sobrescribir un mazo predefinido.");
+            }
+            if (energia == null) {
+                throw new EntradaInvalidaException("Debes seleccionar un tipo de energía para el mazo.");
+            }
+            ArrayList<Carta> cartas = new ArrayList<>();
+            for (Map.Entry<String, Integer> entry : seleccion.entrySet()) {
+                int cantidad = entry.getValue() == null ? 0 : entry.getValue();
+                for (int i = 0; i < cantidad; i++) {
+                    cartas.add(CatalogoCartas.crear(entry.getKey()));
+                }
+            }
+            Juego.validarMazo(cartas);
+            DefinicionMazo definicion = new DefinicionMazo(nombreArchivo.trim(), energia, cartas);
+            repoMazos.guardar(nombreArchivo.trim(), definicion);
+            vista.mostrarMensaje("Mazo \"" + nombreArchivo.trim() + "\" guardado correctamente.");
+            return true;
+        } catch (EntradaInvalidaException | CartaDesconocidaException | MazoInvalidoException | PersistenciaException e) {
+            vista.mostrarError(e.getMessage());
+            return false;
+        }
     }
 
     public boolean validarNombre(String nombre) {
@@ -49,23 +133,70 @@ public class Controlador {
         }
     }
 
+    private DefinicionMazo resolverMazo(String nombreMazo)
+            throws MazoInvalidoException, EntradaInvalidaException, PersistenciaException {
+        if (nombreMazo == null || nombreMazo.isBlank()) {
+            throw new MazoInvalidoException("Debes seleccionar un mazo.");
+        }
+        if (CreadorMazosPDefecto.esPredefinido(nombreMazo)) {
+            return CreadorMazosPDefecto.obtenerDefinicion(nombreMazo);
+        }
+        DefinicionMazo cargado = repoMazos.cargar(nombreMazo);
+        Juego.validarMazo(cargado.cartas());
+        return cargado;
+    }
+
     public boolean iniciarPartida(String nombre1, String mazo1, String nombre2, String mazo2) {
         try {
             Juego.validarNombre(nombre1);
             Juego.validarNombre(nombre2);
             String n1 = nombre1.trim();
             String n2 = nombre2.trim();
-            DefinicionMazo definicion1 = CreadorMazosPDefecto.obtenerDefinicion(mazo1);
-            DefinicionMazo definicion2 = CreadorMazosPDefecto.obtenerDefinicion(mazo2);
+            DefinicionMazo definicion1 = resolverMazo(mazo1);
+            DefinicionMazo definicion2 = resolverMazo(mazo2);
             Juego.validarMazo(definicion1.cartas());
             Juego.validarMazo(definicion2.cartas());
             juego = new Juego(Juego.crearJugador(definicion1, n1), Juego.crearJugador(definicion2, n2));
-        } catch (EntradaInvalidaException | MazoInvalidoException e) {
+        } catch (EntradaInvalidaException | MazoInvalidoException | ArchivoNoEncontradoException | ArchivoCorruptoException e) {
             vista.mostrarError(e.getMessage());
+            return false;
+        } catch (PersistenciaException e) {
+            vista.mostrarError("Error al leer el mazo: " + e.getMessage());
             return false;
         }
         vista.comenzarPartida(juego);
         return true;
+    }
+
+    public boolean guardarPartida(String nombreArchivo) {
+        if (juego == null) {
+            vista.mostrarError("No hay una partida en curso para guardar.");
+            return false;
+        }
+        try {
+            repoPartidas.guardar(nombreArchivo, juego);
+            vista.mostrarMensaje("Partida guardada en \"" + nombreArchivo.trim() + ".txt\".");
+            return true;
+        } catch (EntradaInvalidaException | AccionNoPermitidaException | PersistenciaException e) {
+            vista.mostrarError(e.getMessage());
+            return false;
+        }
+    }
+
+    public boolean cargarPartida(String nombreArchivo) {
+        try {
+            Juego cargada = repoPartidas.cargar(nombreArchivo);
+            this.juego = cargada;
+            vista.comenzarPartida(juego);
+            vista.mostrarMensaje("Partida \"" + nombreArchivo.trim() + "\" cargada en el turno " + juego.getTurnoNumero() + ".");
+            return true;
+        } catch (EntradaInvalidaException | ArchivoNoEncontradoException | ArchivoCorruptoException e) {
+            vista.mostrarError(e.getMessage());
+            return false;
+        } catch (PersistenciaException e) {
+            vista.mostrarError("No se pudo cargar la partida: " + e.getMessage());
+            return false;
+        }
     }
 
     public void procesarAccion(Accion accion) {
@@ -78,6 +209,7 @@ public class Controlador {
                 case ENTRENADOR -> ejecutarJugarEntrenador();
                 case ATACAR -> ejecutarAtacar();
                 case PASAR_TURNO -> juego.pasarTurno();
+                case GUARDAR_PARTIDA -> null;
             };
 
             if (r == null) {
@@ -95,7 +227,6 @@ public class Controlador {
             vista.mostrarError(e.getMessage());
         }
     }
-
 
     private Resultado ejecutarAdjuntarEnergia() throws AccionNoPermitidaException {
         juego.verificarAdjuntarEnergia();
@@ -116,7 +247,6 @@ public class Controlador {
         if (carta == null && !vista.requiereSeleccionPrevia()) {
             return null;
         }
-
         return juego.ponerEnBanco(carta);
     }
 
@@ -133,7 +263,6 @@ public class Controlador {
         if (nuevoActivo == null) {
             return null;
         }
-
         return juego.retirarActivo(juego.posicionDe(nuevoActivo));
     }
 
@@ -153,7 +282,6 @@ public class Controlador {
             );
             if (base == null) {
                 return null;
-
             }
         }
         return juego.evolucionar(carta, base);
@@ -173,7 +301,6 @@ public class Controlador {
                     : aviso;
             objetivo = vista.elegirPokemon(juego.getJugadorActual(), mensaje, juego.pokemonEnJuego());
             if (objetivo == null) {
-
                 return null;
             }
         }
@@ -190,7 +317,6 @@ public class Controlador {
                 return null;
             }
         }
-
         return juego.atacar(indiceAtaque);
     }
 
@@ -210,7 +336,6 @@ public class Controlador {
         }
         Resultado reemplazo = juego.reemplazarActivoRival(Juego.posicionEn(rival, nuevoActivo));
         vista.mostrarMensaje(reemplazo.getMensaje());
-
         vista.mostrarEstado(juego);
     }
 
