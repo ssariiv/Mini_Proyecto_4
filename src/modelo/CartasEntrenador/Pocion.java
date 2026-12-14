@@ -23,7 +23,7 @@ public class Pocion extends CartaEntrenador {
             return false;
         }
         objetivo.setPs(objetivo.getPs() + cura);
-        objetivo.setDanioAcumulado(-cura);
+        objetivo.curarDanio(cura);
         this.isActivated = true;
         mensaje = "Se ha usado una poción en " + objetivo.getNombreCarta()
                 + " y recuperó " + cura + " PS; ahora tiene " + objetivo.getPs() + " puntos de salud";

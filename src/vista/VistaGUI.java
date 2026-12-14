@@ -14,7 +14,9 @@ import java.awt.Image;
 import java.awt.Insets;
 import java.net.URL;
 import java.text.Normalizer;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Function;
 import javax.swing.BorderFactory;
 import javax.swing.BoxLayout;
@@ -77,6 +79,7 @@ public class VistaGUI extends JFrame implements VistaJuego {
     private JButton btnTurno;
 
     private JPanel panelCartasMano;
+    private final Map<String, ImageIcon> cacheIconos = new HashMap<>();
 
     private static class EtiquetaTranslucida extends JLabel {
 
@@ -109,12 +112,18 @@ public class VistaGUI extends JFrame implements VistaJuego {
     @Override
     public void comenzarPartida(Juego juego) {
         this.juego = juego;
+        this.cartaSeleccionada = null;
         construirInterfaz();
         aplicarEstiloPokemonTCG();
         actualizarTablero();
         pack();
         setLocationRelativeTo(null);
         setVisible(true);
+    }
+
+    @Override
+    public boolean requiereSeleccionPrevia() {
+        return true;
     }
 
     @Override
@@ -463,32 +472,40 @@ public class VistaGUI extends JFrame implements VistaJuego {
     }
 
 
-    private void mostrarImagen(JLabel label, String archivo, int ancho, int alto) {
-        ImageIcon icono = cargarIcono(archivo, ancho, alto);
+    private void mostrarImagen(JLabel label, String nombreCarta, int ancho, int alto) {
+        ImageIcon icono = cargarIcono(nombreCarta, ancho, alto);
         if (icono == null) {
             label.setIcon(null);
-            label.setText(archivo);
+            label.setText(nombreCarta);
             return;
         }
         label.setIcon(icono);
         label.setText("");
     }
 
-    private ImageIcon cargarIcono(String archivo, int ancho, int alto) {
-        URL url = getClass().getResource("/Imagenes/" + archivo);
+    private ImageIcon cargarIcono(String nombreCarta, int ancho, int alto) {
+        String clave = nombreCarta + "_" + ancho + "x" + alto;
+        if (cacheIconos.containsKey(clave)) {
+            return cacheIconos.get(clave);
+        }
+        String base = normalizarNombreArchivo(nombreCarta);
+        URL url = getClass().getResource("/Imagenes/" + base + ".jpg");
+        if (url == null) {
+            url = getClass().getResource("/Imagenes/" + base.toLowerCase() + ".jpg");
+        }
         if (url == null) {
             return null;
         }
         Image img = new ImageIcon(url).getImage().getScaledInstance(ancho, alto, Image.SCALE_SMOOTH);
-        return new ImageIcon(img);
+        ImageIcon icono = new ImageIcon(img);
+        cacheIconos.put(clave, icono);
+        return icono;
     }
 
-    private String nombreArchivo(String nombreCarta) {
-        String n = Normalizer.normalize(nombreCarta, Normalizer.Form.NFD)
+    private String normalizarNombreArchivo(String nombreCarta) {
+        return Normalizer.normalize(nombreCarta, Normalizer.Form.NFD)
                 .replaceAll("\\p{M}", "")
-                .toLowerCase()
                 .replace(" ", "");
-        return n + ".jpg";
     }
 
 
@@ -514,10 +531,10 @@ public class VistaGUI extends JFrame implements VistaJuego {
 
     private void mostrarActivo(JLabel imagen, JLabel ps, JLabel energia, JProgressBar barPs, Pokemon activo) {
         if (activo != null) {
-            mostrarImagen(imagen, nombreArchivo(activo.getNombreCarta()), 140, 190);
+            mostrarImagen(imagen, activo.getNombreCarta(), 140, 190);
             ps.setText("PS " + activo.getPs());
-            barPs.setMaximum(activo.getPs() + activo.getDanioAcumulado());
-            barPs.setValue(activo.getPs());
+            barPs.setMaximum(Math.max(1, activo.getPs() + activo.getDanioAcumulado()));
+            barPs.setValue(Math.max(0, activo.getPs()));
             energia.setText("ENERGIA: " + activo.getEnergiaAcumulada());
         } else {
             imagen.setIcon(null);
@@ -530,7 +547,7 @@ public class VistaGUI extends JFrame implements VistaJuego {
 
     private void mostrarEspacioBanco(JLabel label, Pokemon pokemon, String textoVacio) {
         if (pokemon != null) {
-            mostrarImagen(label, nombreArchivo(pokemon.getNombreCarta()), 130, 160);
+            mostrarImagen(label, pokemon.getNombreCarta(), 130, 160);
         } else {
             label.setIcon(null);
             label.setText(textoVacio);
@@ -543,7 +560,7 @@ public class VistaGUI extends JFrame implements VistaJuego {
         for (Carta carta : juego.getJugadorActual().getMano()) {
             JButton boton = new JButton();
             boton.setPreferredSize(new Dimension(96, 132));
-            boton.setIcon(cargarIcono(nombreArchivo(carta.getNombreCarta()), 90, 126));
+            boton.setIcon(cargarIcono(carta.getNombreCarta(), 90, 126));
             if (boton.getIcon() == null) {
                 boton.setText(carta.getNombreCarta());
             }
@@ -581,6 +598,9 @@ public class VistaGUI extends JFrame implements VistaJuego {
 
     private Pokemon elegirPokemon(Jugador dueno, String mensaje, String titulo,
             List<Pokemon> candidatos, Function<Pokemon, String> detalle) {
+        if (candidatos == null || candidatos.isEmpty()) {
+            return null;
+        }
         String[] etiquetas = new String[candidatos.size()];
         for (int i = 0; i < candidatos.size(); i++) {
             Pokemon p = candidatos.get(i);

@@ -23,4 +23,8 @@ public interface VistaJuego {
     Carta elegirCartaDeMano(Jugador jugador);
     Pokemon elegirPokemon(Jugador dueno, String mensaje, List<Pokemon> candidatos);
     int elegirAtaque(Pokemon atacante, List<Ataque> ataques);
+
+    default boolean requiereSeleccionPrevia() {
+        return false;
+    }
 }

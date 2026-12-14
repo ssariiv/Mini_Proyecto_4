@@ -5,6 +5,6 @@ import modelo.TipoElementos;
 import modelo.TipoCarta;
 
 public class PokPikachu extends Pokemon {
-    public PokPikachu() {super("Pikachu", TipoCarta.POKEMON, TipoElementos.ELECTRICO, 60,  false, false, true);
+    public PokPikachu() {super("Pikachu", TipoCarta.POKEMON, TipoElementos.ELECTRICO, 60,  false, false, false);
     ataques.add(new Ataque("Mordisco", 1, 20, TipoElementos.AGUA, 20));}
 }
