@@ -77,6 +77,7 @@ public class VistaGUI extends JFrame implements VistaJuego {
     private JButton btnEvolucionar;
     private JButton btnAtacar;
     private JButton btnTurno;
+    private JButton btnGuardar;
 
     private JPanel panelCartasMano;
     private final Map<String, ImageIcon> cacheIconos = new HashMap<>();
@@ -97,7 +98,6 @@ public class VistaGUI extends JFrame implements VistaJuego {
 
     public VistaGUI() {
     }
-
 
     @Override
     public void setControlador(Controlador controlador) {
@@ -195,7 +195,6 @@ public class VistaGUI extends JFrame implements VistaJuego {
                 null, opciones, opciones[0]);
         return eleccion == JOptionPane.CLOSED_OPTION ? -1 : eleccion;
     }
-
 
     private void construirInterfaz() {
         setTitle("Pokémon TCG - Univalle");
@@ -339,6 +338,7 @@ public class VistaGUI extends JFrame implements VistaJuego {
         btnEvolucionar = new JButton("EVOLUCIONAR");
         btnAtacar = new JButton("ATACAR");
         btnTurno = new JButton("PASAR TURNO");
+        btnGuardar = new JButton("GUARDAR PARTIDA");
 
         btnEnergia.addActionListener(e -> accionAdjuntarEnergia());
         btnEntrenador.addActionListener(e -> accionJugarEntrenador());
@@ -347,12 +347,13 @@ public class VistaGUI extends JFrame implements VistaJuego {
         btnEvolucionar.addActionListener(e -> accionEvolucionar());
         btnAtacar.addActionListener(e -> accionAtacar());
         btnTurno.addActionListener(e -> accionPasarTurno());
+        btnGuardar.addActionListener(e -> accionGuardarPartida());
 
         JPanel botones = new JPanel(new GridBagLayout());
         botones.setOpaque(false);
         GridBagConstraints c = new GridBagConstraints();
         c.fill = GridBagConstraints.HORIZONTAL;
-        c.insets = new Insets(7, 7, 7, 7);
+        c.insets = new Insets(6, 7, 6, 7);
         c.ipadx = 6;
         c.ipady = 6;
         c.weightx = 1;
@@ -374,10 +375,9 @@ public class VistaGUI extends JFrame implements VistaJuego {
         botones.add(btnAtacar, c);
         c.gridy = 3;
         c.gridx = 0;
-        c.gridwidth = 2;
-        c.fill = GridBagConstraints.NONE;
-        c.anchor = GridBagConstraints.CENTER;
         botones.add(btnTurno, c);
+        c.gridx = 1;
+        botones.add(btnGuardar, c);
 
         panelCartasMano = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 10));
         JScrollPane scrollMano = new JScrollPane(panelCartasMano,
@@ -431,6 +431,7 @@ public class VistaGUI extends JFrame implements VistaJuego {
         estilizarBoton(btnActivo, new Color(245, 124, 0), Color.WHITE, fuenteBoton);
         estilizarBoton(btnEntrenador, new Color(123, 31, 162), Color.WHITE, fuenteBoton);
         estilizarBoton(btnTurno, new Color(255, 193, 7), new Color(25, 25, 25), fuenteBoton);
+        estilizarBoton(btnGuardar, new Color(55, 71, 79), Color.WHITE, fuenteBoton);
 
         panelCartasMano.setOpaque(true);
         panelCartasMano.setBackground(new Color(12, 16, 28));
@@ -471,7 +472,6 @@ public class VistaGUI extends JFrame implements VistaJuego {
                 BorderFactory.createEmptyBorder(8, 14, 8, 14)));
     }
 
-
     private void mostrarImagen(JLabel label, String nombreCarta, int ancho, int alto) {
         ImageIcon icono = cargarIcono(nombreCarta, ancho, alto);
         if (icono == null) {
@@ -507,7 +507,6 @@ public class VistaGUI extends JFrame implements VistaJuego {
                 .replaceAll("\\p{M}", "")
                 .replace(" ", "");
     }
-
 
     private void actualizarTablero() {
         Jugador actual = juego.getJugadorActual();
@@ -579,9 +578,8 @@ public class VistaGUI extends JFrame implements VistaJuego {
         boton.setBorder(BorderFactory.createLineBorder(Color.RED, 3));
     }
 
-
     private void avisar(String mensaje) {
-        JOptionPane.showMessageDialog(this, mensaje, "Acción no disponible", JOptionPane.WARNING_MESSAGE);
+        JOptionPane.showMessageDialog(this, mensaje, "Aviso", JOptionPane.WARNING_MESSAGE);
     }
 
     private void registrar(String mensaje) {
@@ -645,5 +643,16 @@ public class VistaGUI extends JFrame implements VistaJuego {
 
     private void accionPasarTurno() {
         controlador.procesarAccion(Accion.PASAR_TURNO);
+    }
+
+    private void accionGuardarPartida() {
+        String nombre = JOptionPane.showInputDialog(
+                this,
+                "Nombre del archivo para guardar la partida:",
+                "Guardar Partida",
+                JOptionPane.QUESTION_MESSAGE);
+        if (nombre != null) {
+            controlador.guardarPartida(nombre);
+        }
     }
 }

@@ -5,8 +5,12 @@ import java.awt.*;
 import java.awt.event.*;
 import java.awt.geom.RoundRectangle2D;
 import java.net.URL;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
+import modelo.TipoElementos;
 
 public class VentanaInicioPokemon extends JFrame {
 
@@ -17,6 +21,8 @@ public class VentanaInicioPokemon extends JFrame {
     private JComboBox<String> mazoJugador1;
     private JComboBox<String> mazoJugador2;
     private JButton verMazos;
+    private JButton btnCrearMazo;
+    private JButton btnCargarPartida;
     private JButton btnIniciar;
 
     public VentanaInicioPokemon(Controlador controlador) {
@@ -25,8 +31,8 @@ public class VentanaInicioPokemon extends JFrame {
         construirInterfaz();
         setTitle("Pokémon TCG - Univalle");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        setSize(980, 560);
-        setMinimumSize(new Dimension(920, 520));
+        setSize(980, 580);
+        setMinimumSize(new Dimension(920, 540));
         setLocationRelativeTo(null);
     }
 
@@ -44,6 +50,8 @@ public class VentanaInicioPokemon extends JFrame {
         mazoJugador1 = new JComboBox<>(mazos);
         mazoJugador2 = new JComboBox<>(mazos);
         verMazos = new JButton("VER MAZOS");
+        btnCrearMazo = new JButton("CREAR MAZO");
+        btnCargarPartida = new JButton("CARGAR PARTIDA");
         btnIniciar = new JButton("INICIAR PARTIDA");
 
         JPanel panelFondo = new JPanel(new GridBagLayout()) {
@@ -145,26 +153,34 @@ public class VentanaInicioPokemon extends JFrame {
         gbc.gridx = 2;
         filaJugadores.add(tarjeta2, gbc);
 
-        JPanel filaBotones = new JPanel(new FlowLayout(FlowLayout.CENTER, 24, 0));
+        JPanel filaBotones = new JPanel(new FlowLayout(FlowLayout.CENTER, 14, 0));
         filaBotones.setOpaque(false);
 
         estilizarBoton(verMazos, new Color(42, 117, 187), new Color(61, 142, 219), Color.WHITE, new Color(255, 203, 5));
+        estilizarBoton(btnCrearMazo, new Color(16, 124, 65), new Color(22, 163, 74), Color.WHITE, new Color(255, 203, 5));
+        estilizarBoton(btnCargarPartida, new Color(109, 40, 217), new Color(124, 58, 237), Color.WHITE, new Color(255, 203, 5));
         estilizarBoton(btnIniciar, new Color(227, 53, 13), new Color(255, 76, 36), Color.WHITE, new Color(255, 203, 5));
 
-        verMazos.setPreferredSize(new Dimension(190, 46));
-        btnIniciar.setPreferredSize(new Dimension(230, 46));
+        verMazos.setPreferredSize(new Dimension(160, 44));
+        btnCrearMazo.setPreferredSize(new Dimension(170, 44));
+        btnCargarPartida.setPreferredSize(new Dimension(195, 44));
+        btnIniciar.setPreferredSize(new Dimension(205, 44));
 
         verMazos.addActionListener(e -> {
             JTextArea area = new JTextArea(controlador.describirMazos());
             area.setEditable(false);
             area.setRows(20);
-            area.setColumns(30);
+            area.setColumns(34);
             JOptionPane.showMessageDialog(
                     this,
                     new JScrollPane(area),
                     "Mazos disponibles",
                     JOptionPane.INFORMATION_MESSAGE);
         });
+
+        btnCrearMazo.addActionListener(e -> abrirDialogoCrearMazo());
+
+        btnCargarPartida.addActionListener(e -> abrirDialogoCargarPartida());
 
         btnIniciar.addActionListener(e -> {
             String nombre1 = jugador1.getText();
@@ -178,6 +194,8 @@ public class VentanaInicioPokemon extends JFrame {
         });
 
         filaBotones.add(verMazos);
+        filaBotones.add(btnCrearMazo);
+        filaBotones.add(btnCargarPartida);
         filaBotones.add(btnIniciar);
 
         contenedor.add(tituloPokemon);
@@ -190,6 +208,96 @@ public class VentanaInicioPokemon extends JFrame {
 
         panelFondo.add(contenedor);
         setContentPane(panelFondo);
+    }
+
+    private void abrirDialogoCrearMazo() {
+        JTextField txtNombre = new JTextField(16);
+        JComboBox<TipoElementos> comboEnergia = new JComboBox<>(TipoElementos.values());
+        JLabel lblContador = new JLabel("Total: 0 / 20 cartas");
+        lblContador.setFont(new Font("Segoe UI", Font.BOLD, 13));
+
+        JPanel cabecera = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 6));
+        cabecera.add(new JLabel("Nombre:"));
+        cabecera.add(txtNombre);
+        cabecera.add(new JLabel("Energía:"));
+        cabecera.add(comboEnergia);
+        cabecera.add(lblContador);
+
+        List<String> cartas = controlador.getCatalogoNombres();
+        JPanel gridCartas = new JPanel(new GridLayout(0, 2, 12, 6));
+        Map<String, JSpinner> spinners = new LinkedHashMap<>();
+
+        for (String nombreCarta : cartas) {
+            JPanel fila = new JPanel(new BorderLayout(8, 0));
+            JSpinner spinner = new JSpinner(new SpinnerNumberModel(0, 0, 2, 1));
+            spinner.addChangeListener(ev -> {
+                int suma = spinners.values().stream().mapToInt(s -> (Integer) s.getValue()).sum();
+                lblContador.setText("Total: " + suma + " / 20 cartas");
+                lblContador.setForeground(suma == 20 ? new Color(22, 163, 74) : Color.RED);
+            });
+            fila.add(new JLabel(nombreCarta), BorderLayout.CENTER);
+            fila.add(spinner, BorderLayout.EAST);
+            spinners.put(nombreCarta, spinner);
+            gridCartas.add(fila);
+        }
+
+        JScrollPane scroll = new JScrollPane(gridCartas);
+        scroll.setPreferredSize(new Dimension(540, 320));
+
+        JPanel panel = new JPanel(new BorderLayout(0, 10));
+        panel.add(cabecera, BorderLayout.NORTH);
+        panel.add(scroll, BorderLayout.CENTER);
+
+        int res = JOptionPane.showConfirmDialog(
+                this, panel, "Crear Mazo Personalizado (20 cartas, mín 6 básicos)",
+                JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
+
+        if (res == JOptionPane.OK_OPTION) {
+            Map<String, Integer> seleccion = new LinkedHashMap<>();
+            spinners.forEach((carta, sp) -> seleccion.put(carta, (Integer) sp.getValue()));
+            if (controlador.guardarMazoPersonalizado(
+                    txtNombre.getText(),
+                    (TipoElementos) comboEnergia.getSelectedItem(),
+                    seleccion)) {
+                recargarCombosMazos();
+            }
+        }
+    }
+
+    private void recargarCombosMazos() {
+        String sel1 = (String) mazoJugador1.getSelectedItem();
+        String sel2 = (String) mazoJugador2.getSelectedItem();
+        String[] actualizados = controlador.getMazosDisponibles().toArray(new String[0]);
+        mazoJugador1.setModel(new DefaultComboBoxModel<>(actualizados));
+        mazoJugador2.setModel(new DefaultComboBoxModel<>(actualizados));
+        mazoJugador1.setSelectedItem(sel1);
+        mazoJugador2.setSelectedItem(sel2);
+    }
+
+    private void abrirDialogoCargarPartida() {
+        List<String> partidas = controlador.getPartidasGuardadas();
+        String elegida;
+        if (partidas.isEmpty()) {
+            elegida = JOptionPane.showInputDialog(
+                    this,
+                    "No se encontraron partidas en datos/partidas.\nEscribe el nombre del archivo para intentar cargarlo:",
+                    "Cargar Partida",
+                    JOptionPane.QUESTION_MESSAGE);
+        } else {
+            Object sel = JOptionPane.showInputDialog(
+                    this,
+                    "Selecciona la partida que deseas retomar:",
+                    "Cargar Partida",
+                    JOptionPane.QUESTION_MESSAGE,
+                    null,
+                    partidas.toArray(new String[0]),
+                    partidas.get(0));
+            elegida = sel == null ? null : sel.toString();
+        }
+
+        if (elegida != null && controlador.cargarPartida(elegida)) {
+            dispose();
+        }
     }
 
     private JPanel crearTarjetaEntrenador(String titulo, JTextField campoNombre, JComboBox<String> comboMazo) {
@@ -277,7 +385,7 @@ public class VentanaInicioPokemon extends JFrame {
         if (mazo.contains("Agua")) return new Color(56, 189, 248);
         if (mazo.contains("Fuego")) return new Color(249, 115, 22);
         if (mazo.contains("Rayo")) return new Color(250, 204, 21);
-        return new Color(255, 203, 5);
+        return new Color(168, 85, 247);
     }
 
     private JPanel crearInsigniaPokebolaVS() {
@@ -323,14 +431,14 @@ public class VentanaInicioPokemon extends JFrame {
     }
 
     private void estilizarBoton(JButton boton, Color colorBase, Color colorHover, Color texto, Color borde) {
-        boton.setFont(new Font("Segoe UI Black", Font.BOLD, 14));
+        boton.setFont(new Font("Segoe UI Black", Font.BOLD, 13));
         boton.setForeground(texto);
         boton.setBackground(colorBase);
         boton.setFocusPainted(false);
         boton.setCursor(new Cursor(Cursor.HAND_CURSOR));
         boton.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(borde, 2),
-                new EmptyBorder(8, 18, 8, 18)));
+                new EmptyBorder(8, 12, 8, 12)));
 
         boton.addMouseListener(new MouseAdapter() {
             @Override
